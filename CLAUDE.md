@@ -2,8 +2,8 @@
 
 High-frequency trading research (Borg-themed): limit order book replay, order-flow signals and
 queue-aware execution simulation. One uv workspace: reusable **core** packages plus independent
-**projects**. Sister repo of [collective-alpha](https://github.com/yurit04/collective-alpha)
-(daily horizons); this one works at the tick and queue level.
+**projects**. Self-contained: it has its own data layer for tick-level sources and depends
+on no other repo.
 
 ## Layout
 

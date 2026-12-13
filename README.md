@@ -6,12 +6,52 @@
 
 High-frequency trading research with limit order book replay, order-flow signals, and queue-aware execution simulation. Resistance to adverse selection is futile.
 
+A self-contained platform for research at the tick and queue level. It brings in its own
+market data, rebuilds the order book event by event, and studies what happens inside the
+spread: which signals the order flow carries, where an order would sit in the queue, and what
+it would actually be filled at.
+
+## What it covers
+
+The plan, from the data up (nothing is built yet):
+
+1. **Market data.** Order book messages, trades and quotes from tick-level data sources, stored
+   locally in a compact columnar format and read through one API.
+2. **Book replay.** The limit order book rebuilt from those messages, to any depth and at any
+   moment, with exchange and receive timestamps kept apart.
+3. **Order-flow signals.** Features of the book and the trade flow (imbalance, queue sizes,
+   trade signs, cancellations, price impact) computed point in time.
+4. **Execution simulation.** Our own orders placed into the replayed book: queue position,
+   latency, partial fills, fees and adverse selection.
+5. **Strategy research.** Market-making and short-horizon strategies built on the pieces above
+   and evaluated in that simulator.
+
+## Principles
+
+- **Point in time.** An event may use only what was known at its timestamp; every study says
+  which clock it uses (exchange or receive) and models latency explicitly.
+- **One time format.** Integer nanoseconds since the epoch, UTC, in storage and in every API.
+- **Fast where it matters.** Book updates and queue simulation run in numpy, numba or polars,
+  each checked against a slow, obviously correct reference implementation.
+- **Data stays out of git.** Tick data lives under `~/market_data/`; the repo holds code,
+  configs and notebooks.
+
 ## How it fits together
 
-One [uv](https://docs.astral.sh/uv/) workspace, the same shape as
-[collective-alpha](https://github.com/yurit04/collective-alpha). Reusable **core** packages
-(`core/`) form a dependency DAG; **projects** (`projects/`) use core packages and never each
-other. `tools/check_architecture.py` enforces the rules; see [`CLAUDE.md`](CLAUDE.md).
+One [uv](https://docs.astral.sh/uv/) workspace. Reusable **core** packages (`core/`) form a
+dependency DAG; **projects** (`projects/`) are studies and strategies that use core packages
+and never each other. `tools/check_architecture.py` enforces these rules in tests, pre-commit,
+CI and a Claude Code hook; [`CLAUDE.md`](CLAUDE.md) has the details and the rules for agents
+working in the repo.
+
+```
+core/              reusable packages: data, book replay, signals, simulation, ...
+projects/          research and strategies
+tools/             the dependency-rule checker
+tests/             repo-level tests
+docs/decisions/    short design records
+.claude/skills/    scaffolding for new core packages and projects
+```
 
 No packages yet.
 
