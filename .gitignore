@@ -221,3 +221,53 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ------------------------------------------------------------------
+# macOS
+# ------------------------------------------------------------------
+.DS_Store
+.AppleDouble
+.LSOverride
+# AppleDouble resource-fork files (e.g. created on non-HFS volumes)
+._*
+# Root-level volume metadata
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+# AFP share artifacts
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
+# Custom folder icons (filename is "Icon" + carriage return)
+Icon
+
+# ------------------------------------------------------------------
+# Windows / WSL2
+# ------------------------------------------------------------------
+# Alternate-data-stream files copied into WSL from Windows downloads
+*:Zone.Identifier
+*:com.dropbox.attrs
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+desktop.ini
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+*.stackdump
+
+# ------------------------------------------------------------------
+# Linux (WSL2 distro side)
+# ------------------------------------------------------------------
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
