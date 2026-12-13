@@ -191,9 +191,9 @@
 <rect x="0" y="688.8" width="1000" height="311.2" fill="#0c0d0c"/>
 <path d="M160.0,646.75 L840.0,646.75 L870.0,676.75 L870.0,700.75 L840.0,730.75 L160.0,730.75 L130.0,700.75 L130.0,676.75 Z" fill="#0c0d0c" stroke="#ebe6d9" stroke-width="5"/><path d="M164.2,653.75 L835.8,653.75 L863.0,680.95 L863.0,696.55 L835.8,723.75 L164.2,723.75 L137.0,696.55 L137.0,680.95 Z" fill="none" stroke="#3ddc84" stroke-width="1.6"/>
 <text x="500" y="705.75" text-anchor="middle" font-family="&apos;Orbitron&apos;, sans-serif" font-weight="600" font-size="50" letter-spacing="2" fill="#ebe6d9" >locutus-lob</text>
-<text x="500" y="766.75" text-anchor="middle" font-family="&apos;Orbitron&apos;, sans-serif" font-weight="400" font-size="26" letter-spacing="3" fill="#ebe6d9" >ai lab37</text>
-<text x="500" y="796.75" text-anchor="middle" font-family="&apos;Rajdhani&apos;, sans-serif" font-weight="600" font-size="12" letter-spacing="3.0" fill="#ebe6d9" opacity="0.85">HIGH-FREQUENCY SIGNALS · MARKET MAKING · EXECUTION</text>
-<text x="500" y="822.75" text-anchor="middle" font-family="&apos;Rajdhani&apos;, sans-serif" font-weight="600" font-size="14" letter-spacing="4.5" fill="#3ddc84" >EVERY TICK. EVERY QUEUE. ONE MIND.</text>
-<line x1="500" y1="854.75" x2="500" y2="872.75" stroke="#3ddc84" stroke-width="2.5"/>
-<circle cx="500" cy="880.75" r="7" fill="#3ddc84"/>
+<text x="500" y="774.75" text-anchor="middle" font-family="&apos;Orbitron&apos;, sans-serif" font-weight="400" font-size="34" letter-spacing="3" fill="#ebe6d9" >ai lab37</text>
+<text x="500" y="812.75" text-anchor="middle" font-family="&apos;Rajdhani&apos;, sans-serif" font-weight="600" font-size="17" letter-spacing="2.6" fill="#ebe6d9" opacity="0.9">HIGH-FREQUENCY SIGNALS · MARKET MAKING · EXECUTION</text>
+<text x="500" y="845.75" text-anchor="middle" font-family="&apos;Rajdhani&apos;, sans-serif" font-weight="600" font-size="21" letter-spacing="4.2" fill="#3ddc84" >EVERY TICK. EVERY QUEUE. ONE MIND.</text>
+<line x1="500" y1="860.75" x2="500" y2="870.75" stroke="#3ddc84" stroke-width="2.5"/>
+<circle cx="500" cy="878.75" r="7" fill="#3ddc84"/>
 </svg>
