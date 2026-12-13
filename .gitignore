@@ -271,3 +271,15 @@ $RECYCLE.BIN/
 .directory
 .Trash-*
 .nfs*
+
+# ------------------------------------------------------------------
+# locutus-lob
+# ------------------------------------------------------------------
+.venv/
+*.env
+locutus.toml
+# Market data never lives in the repo (order books, trades, quotes, replays)
+market_data/
+/data/
+# Large research outputs (backtests, simulations, models) stay out of git
+outputs/

@@ -1,0 +1,57 @@
+[project]
+name = "locutus-lob"
+version = "0.1.0"
+description = "High-frequency trading research: limit order book replay, order-flow signals and queue-aware execution simulation. Resistance to adverse selection is futile."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "pre-commit>=4.0",
+]
+# The shared research environment: notebooks, data frames, numerics, statistics, plots.
+# Packages under core/ and projects/ still declare what they import themselves.
+research = [
+    "jupyterlab>=4.3",
+    "ipykernel>=6.29",
+    "ipywidgets>=8.1",
+    "numpy>=2.1",
+    "pandas>=2.2",
+    "polars>=1.20",
+    "pyarrow>=18.0",
+    "duckdb>=1.1",
+    "scipy>=1.14",
+    "statsmodels>=0.14",
+    "scikit-learn>=1.6",
+    "numba>=0.61",
+    "matplotlib>=3.9",
+    "seaborn>=0.13",
+    "plotly>=5.24",
+    "tqdm>=4.67",
+]
+
+[tool.uv]
+# The root is only a workspace container, not an installable package.
+package = false
+default-groups = ["dev", "research"]
+
+[tool.uv.workspace]
+members = ["core/*", "projects/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "core", "projects"]
+addopts = "--import-mode=importlib -m 'not live'"
+markers = [
+    "live: hits a real service (a market data vendor or a broker); run with -m live",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501", "SIM105", "B905"]
