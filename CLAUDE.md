@@ -18,8 +18,8 @@ docs/decisions/        short design records: why X over Y
 .claude/skills/        new-core-module, new-project
 ```
 
-No core package or project exists yet. The first core package also creates the demo project
-that holds its notebooks (rule 6); name it then and record the name here.
+The demo project (rule 6) is `projects/astrometrics`: it holds the demo notebooks of every core
+package and exploratory analysis of the data.
 
 ## Dependency rules (enforced)
 
@@ -43,7 +43,7 @@ Current core graph:
 
 | Package | Purpose | Depends on |
 |---|---|---|
-| (none yet) | | |
+| `assimilator` | Databento CME data: download, local store, readers, daily update job | (nothing in repo) |
 
 ## Environment
 
@@ -72,6 +72,8 @@ uv run pre-commit install              # ruff + dependency rules on every commit
 - Tick data (order book messages, trades, quotes) is large: it never lives in the repo. Default
   root `~/market_data/` (git-ignored inside the repo too: `market_data/`, `/data/`, `outputs/`).
 - Read data through the core package that owns it, never by globbing files in project code.
+  `assimilator` owns the Databento CME futures data (bars, contract definitions, MBO) under
+  `~/market_data/databento/`; its `CLAUDE.md` has the API and the traps.
 - Replays and simulations must be point in time: an event may use only what was known at its
   exchange or receive timestamp. Say which clock a study uses, and model latency explicitly.
 
