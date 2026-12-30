@@ -13,7 +13,7 @@ it would actually be filled at.
 
 ## What it covers
 
-The plan, from the data up (nothing is built yet):
+The plan, from the data up (so far: market data for CME futures, in `assimilator`):
 
 1. **Market data.** Order book messages, trades and quotes from tick-level data sources, stored
    locally in a compact columnar format and read through one API.
@@ -53,7 +53,13 @@ docs/decisions/    short design records
 .claude/skills/    scaffolding for new core packages and projects
 ```
 
-No packages yet.
+| Package | What it does |
+|---|---|
+| [`core/assimilator`](core/assimilator/README.md) | Databento CME futures data: download, local store, readers, daily update job |
+| [`projects/astrometrics`](projects/astrometrics/README.md) | Exploratory analysis and the demo notebooks |
+
+Start with the notebook
+[`00_data_access_and_eda.ipynb`](projects/astrometrics/notebooks/assimilator/00_data_access_and_eda.ipynb).
 
 ## Setup
 

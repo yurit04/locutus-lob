@@ -1,0 +1,23 @@
+[project]
+name = "assimilator"
+version = "0.1.0"
+description = "Databento CME futures data: download, local store under ~/market_data, readers and a daily update job."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "databento>=0.94",
+    "numpy>=2.1",
+    "polars>=1.20",
+    "pyarrow>=18.0",
+    "zstandard>=0.21",
+]
+
+[project.scripts]
+assimilate = "assimilator._cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/assimilator"]
