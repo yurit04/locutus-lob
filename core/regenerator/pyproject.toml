@@ -1,0 +1,18 @@
+[project]
+name = "regenerator"
+version = "0.1.0"
+description = "Limit order book replay from market-by-order messages: the touch, or any number of price levels."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "numba>=0.61",
+    "numpy>=2.1",
+    "polars>=1.20",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/regenerator"]

@@ -5,7 +5,8 @@ description: Scaffold a new independent research or strategy project under proje
 
 # New project
 
-1. Agree on the name, goal, and which core packages it needs.
+1. Agree on the name, goal, and which core packages it needs. The name must not match, or nearly
+   match, a package, project or command in https://github.com/yurit04/collective-alpha.
 2. Create `projects/<name>/`:
    ```
    pyproject.toml   README.md        # goal, hypothesis, how to run, results summary
