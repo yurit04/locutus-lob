@@ -29,6 +29,11 @@ keeps the store current and reads it back with polars and numpy.
    uv run assimilate install-job
    ```
 
+   The job runs its own copy of the package, outside the repo, because macOS hides Documents,
+   Desktop and Downloads from background jobs. After pulling changes to `assimilator`, run
+   `install-job` again to refresh the copy. Install once the backfill is done: the job starts at
+   once, and only one process can write to the store.
+
    Log: `~/Library/Logs/locutus/assimilate.log`. Remove with `uv run assimilate uninstall-job`.
 
 `uv run assimilate status` shows what is stored and how long the space will last.
