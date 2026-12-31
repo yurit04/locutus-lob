@@ -6,7 +6,9 @@ description: Scaffold a new core package under core/ (e.g. book replay, order-fl
 # New core module
 
 1. **Agree on the plan first** (name, purpose, public API, which core packages it depends on).
-   Names follow the Borg theme; see the root `CLAUDE.md` graph for the packages that exist.
+   Names follow the Borg theme; see the root `CLAUDE.md` graph for the packages that exist. The name
+   must not match, or nearly match, a package, project or command in
+   https://github.com/yurit04/collective-alpha.
 2. Check the graph: `uv run python tools/check_architecture.py --graph`. The new package may
    depend only on existing core packages, and nothing may end up depending on it in a cycle.
 3. Create `core/<name>/`:

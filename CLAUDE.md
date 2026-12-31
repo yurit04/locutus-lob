@@ -44,6 +44,7 @@ Current core graph:
 | Package | Purpose | Depends on |
 |---|---|---|
 | `assimilator` | Databento CME data: download, local store, readers, daily update job | (nothing in repo) |
+| `regenerator` | Order book replay from MBO messages: the touch, or any number of price levels | (nothing in repo) |
 
 ## Environment
 
@@ -90,6 +91,9 @@ uv run pre-commit install              # ruff + dependency rules on every commit
 ## Conventions
 
 - Python 3.12+, src layout, hatchling build, ruff (line length 100).
+- Names of core packages, projects and commands must not match, or nearly match, any in the
+  owner's other repo, https://github.com/yurit04/collective-alpha (`core/`, `projects/` and the
+  commands in its `CLAUDE.md`). Check there before naming anything new.
 - Tests must run offline; mark real-API tests `@pytest.mark.live`.
 - Every core package has a `CLAUDE.md` describing its public API, so other packages
   never need to read its internals.

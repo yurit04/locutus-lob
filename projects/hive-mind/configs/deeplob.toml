@@ -1,0 +1,34 @@
+# DeepLOB on CME futures. Fixed before any model was trained; see README.md for the reasons.
+
+[data]
+train_products = ["ES", "ZN", "CL", "6E", "GC"]
+transfer_products = ["RTY", "ZF", "HG", "6J", "SI"]   # never used to fit a model
+session_utc = ["14:30", "21:00"]
+depth = 10
+run_length = 10_000        # stored states come in unbroken runs of this many
+runs_per_day = 30          # evenly spaced over the session
+normalize_sessions = 5     # inputs are z-scored with this many previous sessions
+
+[days]                     # full sessions only: no 24 and 25 December
+normalize = [2026-11-30, 2026-12-01, 2026-12-02, 2026-12-03, 2026-12-04]
+train = [2026-12-07, 2026-12-08, 2026-12-09, 2026-12-10, 2026-12-11, 2026-12-14, 2026-12-15, 2026-12-16, 2026-12-17]
+validate = [2026-12-18, 2026-12-21, 2026-12-22]
+preliminary = [2026-12-23, 2026-12-28, 2026-12-29, 2026-12-30]
+# The main test: the first ten full sessions of January. Scored once, with frozen models.
+main = [2027-01-04, 2027-01-05, 2027-01-06, 2027-01-07, 2027-01-08, 2027-01-11, 2027-01-12, 2027-01-13, 2027-01-14, 2027-01-15]
+
+[task]
+horizons = [20, 50, 100, 1000]   # book updates; the paper has the first three
+delays_ms = [0, 1, 10]           # for the size of the move after a call
+
+[train]                    # the paper's settings, except windows_per_day
+lookback = 100
+batch = 32
+half_precision = true      # on the GPU
+learning_rate = 0.01
+adam_epsilon = 1.0
+patience = 20
+max_epochs = 200
+windows_per_day = 20_000   # drawn anew each epoch, per product and day
+eval_windows_per_day = 20_000
+seeds = [0, 1, 2]
