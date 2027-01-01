@@ -18,6 +18,7 @@ from deep_lob import (
     predict,
     probabilities,
     scores,
+    spread_out,
 )
 
 SETTINGS = {
@@ -56,10 +57,11 @@ def test_learns_a_planted_signal_and_nothing_from_noise(planted):
     prob = predict(model, Windows(test, 100, "cpu"), test.ends)
     accuracy = (prob.argmax(1) == test.y[test.ends]).mean()
     assert accuracy > 0.7 if planted else abs(accuracy - 1 / 3) < 0.03
-    # What comes back is the best epoch's model.
-    kept = predict(model, Windows(check, 100, "cpu"), check.ends)
-    loss = -np.log(kept[np.arange(len(kept)), check.y[check.ends]]).mean()
-    assert loss == pytest.approx(min(h["log_loss"] for h in history), abs=0.02)
+    # What comes back is the best epoch's model, measured on the windows that `fit` checks on.
+    rows = spread_out(check, SETTINGS["eval_windows_per_day"])
+    kept = predict(model, Windows(check, 100, "cpu"), rows)
+    loss = -np.log(kept[np.arange(len(kept)), check.y[rows]]).mean()
+    assert loss == pytest.approx(min(h["log_loss"] for h in history), abs=1e-4)
 
 
 def test_scores_by_hand():
