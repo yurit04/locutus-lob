@@ -5,7 +5,9 @@ description: Scaffold a new independent research or strategy project under proje
 
 # New project
 
-1. Agree on the name, goal, and which core packages it needs. The name must not match, or nearly
+1. Agree on the name, goal, and which core packages it needs. A project that replicates a paper is
+   named after the paper (DeepLOB: `deep-lob`, imported as `deep_lob`); others follow the Borg theme.
+   The name must not match, or nearly
    match, a package, project or command in https://github.com/yurit04/collective-alpha.
 2. Create `projects/<name>/`:
    ```

@@ -91,6 +91,8 @@ uv run pre-commit install              # ruff + dependency rules on every commit
 ## Conventions
 
 - Python 3.12+, src layout, hatchling build, ruff (line length 100).
+- A project that replicates a paper is named after the paper: DeepLOB is `projects/deep-lob`, imported as
+  `deep_lob`. Other projects and all core packages follow the Borg theme.
 - Names of core packages, projects and commands must not match, or nearly match, any in the
   owner's other repo, https://github.com/yurit04/collective-alpha (`core/`, `projects/` and the
   commands in its `CLAUDE.md`). Check there before naming anything new.

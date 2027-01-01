@@ -8,7 +8,7 @@ import numpy as np
 import polars as pl
 import pytest
 import torch
-from hive_mind import (
+from deep_lob import (
     DeepLOB,
     Split,
     Windows,

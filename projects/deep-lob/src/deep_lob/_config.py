@@ -27,6 +27,6 @@ class Config:
 
 
 def load_config(path: Path = DEFAULT, root: Path | None = None) -> Config:
-    """`root` holds datasets and models; default `$LOCUTUS_DATA_ROOT/hive-mind` (`~/market_data`)."""
+    """`root` holds datasets and models; default `$LOCUTUS_DATA_ROOT/deep-lob` (`~/market_data`)."""
     base = Path(os.environ.get("LOCUTUS_DATA_ROOT", "~/market_data")).expanduser()
-    return Config(path.stem, **tomllib.loads(path.read_text()), root=root or base / "hive-mind")
+    return Config(path.stem, **tomllib.loads(path.read_text()), root=root or base / "deep-lob")
