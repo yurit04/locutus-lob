@@ -1,10 +1,11 @@
-"""python -m deep_lob build | train | score   (see README.md)"""
+"""python -m deep_lob build | train | speed | score   (see README.md)"""
 
 from __future__ import annotations
 
 import argparse
 import datetime as dt
 import json
+import multiprocessing
 import tomllib
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -20,7 +21,7 @@ from ._config import DEFAULT, Config, load_config
 from ._dataset import build_day, load_split, path, spread_out
 from ._model import DeepLOB
 from ._score import scores
-from ._train import Windows, device, fit, predict
+from ._train import Windows, device, fit, predict, time_epoch
 
 
 def products(cfg: Config) -> list[str]:
@@ -65,8 +66,20 @@ def train(cfg: Config, args) -> None:
     select = "accuracy" if args.label == "paper" else "log_loss"
     model, history = fit(fit_on, check_on, settings, args.seed, select, log=lambda s: print(s, flush=True))
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "history.json").write_text(json.dumps({"settings": settings, "epochs": history}, indent=1))
+    (folder / "history.json").write_text(json.dumps({"settings": settings, "device": device(), "epochs": history}, indent=1))
     torch.save(model.state_dict(), folder / "model.pt")
+
+
+def speed(cfg: Config, args) -> None:
+    """How long a full epoch takes here, with one network or several at once. Needs no data."""
+    names, days = len(cfg.data["train_products"]), len(cfg.days["train"])
+    settings = cfg.train | tomllib.loads("\n".join(args.set))
+    print(f"device {device()}, half precision {settings['half_precision']}")
+    for jobs in args.jobs:
+        # A GPU library cannot be used in a forked process, so start fresh ones.
+        with ProcessPoolExecutor(jobs, multiprocessing.get_context("spawn")) as pool:
+            took = max(pool.map(time_epoch, [settings] * jobs, [names] * jobs)) * days
+        print(f"{jobs} at once: {took:.0f}s per epoch each, {took / jobs:.0f}s per epoch overall", flush=True)
 
 
 def score(cfg: Config, args) -> None:
@@ -152,6 +165,10 @@ def main() -> None:
     p.add_argument("--set", nargs="*", default=[], metavar="KEY=VALUE", help="trial settings")
     p.add_argument("--tag", default="", help="name of a trial; `score` leaves trials out")
     p.set_defaults(run=train)
+    p = commands.add_parser("speed", help="time the training loop on this machine, without data")
+    p.add_argument("--jobs", type=int, nargs="+", default=[1], help="numbers of networks to train at once")
+    p.add_argument("--set", nargs="*", default=[], metavar="KEY=VALUE", help="other settings")
+    p.set_defaults(run=speed)
     p = commands.add_parser("score", help="score all trained networks and the baselines")
     p.add_argument("--days", choices=["validate", "preliminary", "main"], required=True)
     p.set_defaults(run=score)

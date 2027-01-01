@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import time
 
 import numpy as np
 import torch
 from torch import nn
 
-from ._dataset import Split, drawn, spread_out
+from ._dataset import FEATURES, Split, drawn, spread_out
 from ._model import DeepLOB
 
 
 def device() -> str:
+    if torch.cuda.is_available():
+        return "cuda"
     return "mps" if torch.backends.mps.is_available() else "cpu"
 
 
@@ -92,3 +95,15 @@ def fit(
             break
     model.load_state_dict(kept)
     return model, history
+
+
+def time_epoch(settings: dict, products: int) -> float:
+    """Seconds for one day of every product in the training loop, on random data of the real shape."""
+    rows, rng = settings["windows_per_day"] + settings["lookback"], np.random.default_rng(0)
+    n = rows * products
+    x, y = rng.normal(size=(n, 40)).astype(np.float32), rng.integers(0, 3, n)
+    group, none = np.repeat(np.arange(products), rows), np.zeros((n, len(FEATURES)), np.float32)
+    ends = np.flatnonzero(np.arange(n) % rows >= settings["lookback"] - 1)
+    split = Split(x, y, none[:, 0], none, none[:, :1], group, ends, [(str(p), dt.date.min) for p in range(products)])
+    _, history = fit(split, split, settings | {"max_epochs": 3}, 0, "log_loss", log=lambda s: None)
+    return history[1]["train_seconds"]  # the first epoch warms up; in the last, other processes may have ended

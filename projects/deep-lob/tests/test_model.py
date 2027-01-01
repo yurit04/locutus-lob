@@ -20,6 +20,7 @@ from deep_lob import (
     scores,
     spread_out,
 )
+from deep_lob._train import time_epoch
 
 SETTINGS = {
     "lookback": 100, "batch": 64, "half_precision": False, "learning_rate": 0.002, "adam_epsilon": 1e-8, "patience": 2,
@@ -62,6 +63,10 @@ def test_learns_a_planted_signal_and_nothing_from_noise(planted):
     kept = predict(model, Windows(check, 100, "cpu"), rows)
     loss = -np.log(kept[np.arange(len(kept)), check.y[rows]]).mean()
     assert loss == pytest.approx(min(h["log_loss"] for h in history), abs=1e-4)
+
+
+def test_the_speed_test_runs_the_training_loop():
+    assert time_epoch(SETTINGS | {"windows_per_day": 200}, products=2) > 0
 
 
 def test_scores_by_hand():

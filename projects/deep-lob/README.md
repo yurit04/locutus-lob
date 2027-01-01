@@ -134,3 +134,19 @@ uv run python -m deep_lob score --days preliminary                   # networks 
 `--set batch=128 --tag trial`; `score` leaves such runs out. If training diverges in half precision, use
 `--set half_precision=false` (1.5 times slower); it needs no tag. [`configs/pilot.toml`](configs/pilot.toml) is a small setup
 for timing.
+
+### On an NVIDIA card (Linux or WSL2)
+
+Training picks an NVIDIA card by itself, but the locked environment has PyTorch for the processor only on Linux, to keep CI
+small. So make a second environment there, with the same version from PyPI (CUDA 13.2, which needs a recent driver):
+
+```bash
+export UV_PROJECT_ENVIRONMENT=.venv-cuda
+uv sync --all-packages --no-install-package torch
+uv pip install --python .venv-cuda torch==2.16.0
+.venv-cuda/bin/python -m deep_lob speed --jobs 1 2 3 4   # seconds per epoch, with that many networks at once
+```
+
+Call its Python directly, as in the last line: `uv run` would put the processor version back. `speed` runs the training loop on
+random data, so it needs no dataset. An Apple M5 takes 88 s per epoch for one network and 149 s each for two at once. Real
+epochs took it about a third longer, so compare machines with `speed` and not with training logs.
