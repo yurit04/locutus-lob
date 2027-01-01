@@ -114,6 +114,8 @@ The paper-label network was trained in full precision, the others in half. In ha
 its activations passed 65,504, the largest number that format holds. All networks have one seed so far, so nothing here shows
 how much the results depend on the random start.
 
+[`notebooks/01_deeplob_results.ipynb`](notebooks/01_deeplob_results.ipynb) charts all of this, by product and day, with the conclusions so far.
+
 The `logistic` baselines have a notebook of their own, with their inputs, importances and results by horizon:
 [`notebooks/00_logistic_baseline.ipynb`](notebooks/00_logistic_baseline.ipynb).
 
