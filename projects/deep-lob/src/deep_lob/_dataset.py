@@ -89,8 +89,8 @@ def sampled_rows(n: int, runs: int, length: int) -> np.ndarray:
     return starts[:, None] + np.arange(length)
 
 
-def build_day(cfg: Config, product: str, day: dt.date) -> str:
-    """Replay one session and store its sample. Days used only to normalize keep the averages alone."""
+def session_book(cfg: Config, product: str, day: dt.date) -> tuple[Levels, dict]:
+    """The usable book states of one session, and its contract, tick and numbers of states."""
     messages = load_mbo_array(product, day)
     contract = int(messages["instrument_id"][0])
     if (messages["instrument_id"] != contract).any():
@@ -104,11 +104,25 @@ def build_day(cfg: Config, product: str, day: dt.date) -> str:
     raw = book_levels(messages, tick, cfg.data["depth"], start, end)
     del messages
     book = usable(raw)
-    n, (mean, var) = len(book.ts_recv), averages(book)
-    out = {
-        "contract": contract, "tick": tick, "states": n, "dropped": len(raw.ts_recv) - n,
-        "mean": mean, "var": var,
-    }  # fmt: skip
+    n = len(book.ts_recv)
+    return book, {"contract": contract, "tick": tick, "states": n, "dropped": len(raw.ts_recv) - n}
+
+
+def save(file: Path, arrays: dict) -> float:
+    """Write an npz file and return its size in MB. A file under its final name is complete."""
+    file.parent.mkdir(parents=True, exist_ok=True)
+    part = file.with_suffix(".part")
+    with part.open("wb") as f:
+        np.savez(f, **arrays)
+    part.rename(file)
+    return file.stat().st_size / 1e6
+
+
+def build_day(cfg: Config, product: str, day: dt.date) -> str:
+    """Replay one session and store its sample. Days used only to normalize keep the averages alone."""
+    book, out = session_book(cfg, product, day)
+    n, (mean, var) = out["states"], averages(book)
+    out |= {"mean": mean, "var": var}
     if day not in cfg.days["normalize"]:
         rows = sampled_rows(n, cfg.data["runs_per_day"], cfg.data["run_length"])
         at = rows.ravel()
@@ -122,13 +136,8 @@ def build_day(cfg: Config, product: str, day: dt.date) -> str:
             for ms in cfg.task["delays_ms"]:
                 move = later_moves(mid, book.ts_recv, at, k, ms * 10**6)
                 out[f"later{ms}_{k}"] = move.astype(np.float32)
-    file = path(cfg, product, day)
-    file.parent.mkdir(parents=True, exist_ok=True)
-    part = file.with_suffix(".part")
-    with part.open("wb") as f:
-        np.savez(f, **out)
-    part.rename(file)  # a file under its final name is complete
-    return f"{product} {day}: {n:,} states, {out['dropped']:,} dropped, {file.stat().st_size / 1e6:.0f} MB"
+    size = save(path(cfg, product, day), out)
+    return f"{product} {day}: {n:,} states, {out['dropped']:,} dropped, {size:.0f} MB"
 
 
 def roll_gap(product: str, day: dt.date, old: int, new: int) -> float:
@@ -196,25 +205,28 @@ def threshold(cfg: Config, product: str, label: str, k: int, days: list[dt.date]
 
 
 def load_split(
-    cfg: Config, products: list[str], days: list[dt.date], label: str, k: int,
-    train_days: list[dt.date], relative: bool = False,
+    cfg: Config, products: list[str], days: list[dt.date], label: str, k: int | str,
+    train_days: list[dt.date], relative: bool = False, inputs: bool = True,
 ) -> Split:  # fmt: skip
-    """`relative` gives prices as ticks from the mid instead of z-scores."""
+    """`relative` gives prices as ticks from the mid instead of z-scores.
+
+    Without `inputs`, `x` and `later` are left empty: the regressions do not need them, and loading is fast.
+    """
     parts, groups = [], []
     for product in products:
         flat = threshold(cfg, product, label, k, train_days)
         for day in days:
-            mean, dev = normalizer(cfg, product, day)
             with np.load(path(cfg, product, day)) as f:
-                raw, length = f["states_x"], int(f["run_length"])
-                y = classes(f[f"{label}_{k}"], flat)
-                x = ((raw - mean) / dev).astype(np.float32)
-                if relative:
-                    mid = (raw[:, 0] + raw[:, 2]) / 2
-                    x[:, ::2] = (raw[:, ::2] - mid[:, None]) / 10
-                past = f[f"past_{k}"]
-                later = np.column_stack([f[f"later{ms}_{k}"] for ms in cfg.task["delays_ms"]])
-                feats = f["features"]
+                length, y = int(f["run_length"]), classes(f[f"{label}_{k}"], flat)
+                past, feats = f[f"past_{k}"], f["features"]
+                x = later = np.zeros((len(y), 0), np.float32)
+                if inputs:
+                    raw, (mean, dev) = f["states_x"], normalizer(cfg, product, day)
+                    x = ((raw - mean) / dev).astype(np.float32)
+                    if relative:
+                        mid = (raw[:, 0] + raw[:, 2]) / 2
+                        x[:, ::2] = (raw[:, ::2] - mid[:, None]) / 10
+                    later = np.column_stack([f[f"later{ms}_{k}"] for ms in cfg.task["delays_ms"]])
             window = np.arange(len(y)) % length >= cfg.train["lookback"] - 1
             known = (y >= 0) & np.isfinite(past)
             parts.append((x, y, past, feats, later, np.full(len(y), len(groups)), window & known))

@@ -11,7 +11,7 @@ from ._config import Config
 from ._dataset import FEATURES, Split, path
 
 
-def scales(cfg: Config, product: str, days: list[dt.date], k: int) -> np.ndarray:
+def scales(cfg: Config, product: str, days: list[dt.date], k: int | str) -> np.ndarray:
     """Typical size of each input for the product, from the training days: past move, then features.
 
     The root mean square, not the deviation: a spread that is nearly always one tick has almost none.

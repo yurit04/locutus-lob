@@ -1,4 +1,4 @@
-"""python -m hive_mind build | train | score   (see README.md)"""
+"""python -m deep_lob build | train | score   (see README.md)"""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ import torch
 from assimilator import mbo_days
 
 from ._baselines import design, fit_logistic, probabilities, scales
+from ._clock import build_clock_day, on_clock
 from ._config import DEFAULT, Config, load_config
 from ._dataset import build_day, load_split, path, spread_out
 from ._model import DeepLOB
@@ -28,13 +29,16 @@ def products(cfg: Config) -> list[str]:
 
 def build(cfg: Config, args) -> None:
     """Datasets for every configured day the store has. Existing files are kept."""
+    make, target, names, days = build_day, cfg, products(cfg), set(cfg.sessions)
+    if args.clock:
+        make, target, names = build_clock_day, on_clock(cfg), cfg.data["train_products"]
+        days -= set(cfg.days["normalize"])
     todo = [
-        (p, d) for p in products(cfg) for d in sorted(set(cfg.sessions) & set(mbo_days(p)))
-        if not path(cfg, p, d).exists()
-    ]  # fmt: skip
-    print(f"{len(todo)} product-days to build in {cfg.root}")
+        (p, d) for p in names for d in sorted(days & set(mbo_days(p))) if not path(target, p, d).exists()
+    ]
+    print(f"{len(todo)} product-days to build in {target.root}")
     with ProcessPoolExecutor(args.jobs) as pool:
-        for line in pool.map(build_day, [cfg] * len(todo), *zip(*todo)) if todo else ():
+        for line in pool.map(make, [cfg] * len(todo), *zip(*todo)) if todo else ():
             print(line, flush=True)
 
 
@@ -48,7 +52,8 @@ def train(cfg: Config, args) -> None:
     if (folder / "model.pt").exists():
         raise SystemExit(f"{folder} is already trained")
     changes = tomllib.loads("\n".join(args.set))
-    if changes and not args.tag:
+    # Precision is about speed and number range, not the study's design; history.json records it.
+    if changes.keys() - {"half_precision"} and not args.tag:
         raise SystemExit("--set needs a --tag, so that the run is not taken for one with the fixed settings")
     settings = cfg.train | changes
     names = cfg.data["train_products"]
@@ -132,11 +137,12 @@ def score_task(cfg: Config, days: str, label: str, k: int) -> list[pl.DataFrame]
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="python -m hive_mind")
+    parser = argparse.ArgumentParser(prog="python -m deep_lob")
     parser.add_argument("--config", type=Path, default=DEFAULT)
     commands = parser.add_subparsers(required=True)
     p = commands.add_parser("build", help="replay sessions and store samples")
     p.add_argument("--jobs", type=int, default=2, help="an ES day needs 9 GB of memory")
+    p.add_argument("--clock", action="store_true", help="targets over fixed times instead, for the regressions")
     p.set_defaults(run=build)
     p = commands.add_parser("train", help="train one network")
     p.add_argument("--label", choices=["paper", "clean"], required=True)

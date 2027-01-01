@@ -5,15 +5,17 @@ from __future__ import annotations
 import dataclasses
 import datetime as dt
 
-import hive_mind
+import deep_lob
 import numpy as np
 import pytest
-from hive_mind import (
+from deep_lob import (
     DOWN,
     FEATURES,
     FLAT,
     UP,
+    build_clock_day,
     classes,
+    clock_moves,
     features,
     flat_threshold,
     flatten,
@@ -21,6 +23,7 @@ from hive_mind import (
     load_config,
     load_split,
     normalizer,
+    on_clock,
     pooled,
     sampled_rows,
     smoothed_moves,
@@ -56,6 +59,21 @@ def test_moves_match_a_loop():
         before, after = mid[t - k : t + 1].mean(), mid[t + 1 : t + k + 1].mean()
         assert moves["paper"][t] == pytest.approx(after - before, abs=1e-9)
         assert moves["clean"][t] == pytest.approx(after - mid[t], abs=1e-9)
+
+
+def test_clock_moves_match_a_loop():
+    rng = np.random.default_rng(0)
+    mid, ts = 5000 + np.cumsum(rng.integers(-1, 2, 200)) / 2, np.cumsum(rng.integers(0, 4, 200))  # ns, with ties
+    rows, span = np.arange(200), 25
+    moves = clock_moves(mid, ts, rows, span * 1e-9)
+    known = lambda s: mid[np.flatnonzero(ts <= s)[-1]]  # noqa: E731
+    for t in rows:
+        back, ahead = ts[t] - span >= ts[0], ts[t] + span <= ts[-1]
+        before = np.mean([known(s) for s in range(ts[t] - span, ts[t])]) if back else np.nan
+        after = np.mean([known(s) for s in range(ts[t], ts[t] + span)]) if ahead else np.nan
+        assert moves["past"][t] == pytest.approx(mid[t] - before, abs=1e-9, nan_ok=True)
+        assert moves["clean"][t] == pytest.approx(after - mid[t], abs=1e-9, nan_ok=True)
+        assert moves["paper"][t] == pytest.approx(after - before, abs=1e-9, nan_ok=True)
 
 
 def test_classes():
@@ -146,7 +164,7 @@ def stored(tmp_path, monkeypatch):
 
     import polars as pl
 
-    mod = hive_mind._dataset
+    mod = deep_lob._dataset
     monkeypatch.setattr(mod, "load_mbo_array", messages)
     monkeypatch.setattr(mod, "book_levels", levels)
     monkeypatch.setattr(mod, "load_definitions", lambda p, d: pl.DataFrame(
@@ -179,3 +197,18 @@ def test_split_windows_stay_inside_their_run(stored):
     assert len(spread_out(split, 50)) == 50
     relative = load_split(cfg, ["XX"], cfg.days["validate"], "paper", 20, cfg.days["train"], True)
     np.testing.assert_allclose(relative.x[:, 0], -relative.x[:, 2])  # best offer and bid around the mid
+
+
+def test_split_without_inputs_and_on_the_clock(stored):
+    cfg, _ = stored
+    days = cfg.days["validate"]
+    full = load_split(cfg, ["XX"], days, "paper", 20, cfg.days["train"])
+    light = load_split(cfg, ["XX"], days, "paper", 20, cfg.days["train"], inputs=False)
+    assert light.x.shape == (600, 0)
+    for name in ("y", "past", "features", "group", "ends"):
+        np.testing.assert_array_equal(getattr(light, name), getattr(full, name))
+    for day in (*cfg.days["train"], *days):
+        build_clock_day(cfg, "XX", day)
+    clock = load_split(on_clock(cfg), ["XX"], days, "clean", "0.1s", cfg.days["train"], inputs=False)
+    np.testing.assert_array_equal(clock.features, full.features)  # the same rows
+    assert len(clock.ends) and np.isfinite(clock.past[clock.ends]).all()

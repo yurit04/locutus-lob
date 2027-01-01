@@ -60,7 +60,7 @@ def fit(
         model.train()
         total = torch.zeros((), device=dev)
         rows = torch.from_numpy(drawn(train, settings["windows_per_day"], rng)).to(dev)
-        for b in rows.split(settings["batch"]):
+        for step, b in enumerate(rows.split(settings["batch"]), 1):
             with torch.autocast(dev, torch.float16, enabled=half):
                 raw = model(fit_on(b))
             loss = nn.functional.cross_entropy(raw.float(), fit_on.y[b])
@@ -68,6 +68,9 @@ def fit(
             loss.backward()
             optimizer.step()
             total += loss.detach() * len(b)
+            if dev == "mps" and step % 100 == 0:
+                # Steps are queued faster than the GPU runs them; over an epoch the queue fills its memory.
+                torch.mps.synchronize()
         train_loss = total.item() / len(rows)  # waits for the GPU, so the timing below is right
         trained = time.time() - began
         p = predict(model, check_on, check)
