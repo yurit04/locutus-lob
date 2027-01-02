@@ -42,13 +42,15 @@ def taker(prob, bid, ask, up, window, *, edge: float = 0.0, rate: float = API_FE
     return summary(profit[chosen], np.asarray(window)[chosen])
 
 
-def summary(profit: np.ndarray, window: np.ndarray) -> Result:
+def summary(profit: np.ndarray, window: np.ndarray, size: np.ndarray | None = None) -> Result:
+    """Mean profit per trade, or per contract when `size` is given, clustered by window."""
     n = len(profit)
     if n == 0:
         return Result(0, 0, np.nan, np.nan, np.nan)
+    size = np.ones(n) if size is None else size
     _, group = np.unique(window, return_inverse=True)
-    mean = profit.mean()
-    clusters = np.bincount(group, profit - mean)
+    mean = profit.sum() / size.sum()
+    clusters = np.bincount(group, profit - mean * size)
     k = len(clusters)
-    half = 1.96 * np.sqrt((clusters**2).sum() * k / (k - 1)) / n if k > 1 else np.nan
+    half = 1.96 * np.sqrt((clusters**2).sum() * k / (k - 1)) / size.sum() if k > 1 else np.nan
     return Result(n, k, mean, mean - half, mean + half)
