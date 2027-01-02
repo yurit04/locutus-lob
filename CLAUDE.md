@@ -45,6 +45,7 @@ Current core graph:
 |---|---|---|
 | `assimilator` | Databento CME data: download, local store, readers, daily update job | (nothing in repo) |
 | `regenerator` | Order book replay from MBO messages: the touch, or any number of price levels | (nothing in repo) |
+| `interplex` | Crypto up/down contracts (Polymarket US, Kalshi): settlement index, quotes, live exchange books and trades | (nothing in repo) |
 
 ## Environment
 
@@ -75,6 +76,7 @@ uv run pre-commit install              # ruff + dependency rules on every commit
 - Read data through the core package that owns it, never by globbing files in project code.
   `assimilator` owns the Databento CME futures data (bars, contract definitions, MBO) under
   `~/market_data/databento/`; its `CLAUDE.md` has the API and the traps.
+  `interplex` owns the crypto and prediction market data under `~/market_data/interplex/`.
 - Replays and simulations must be point in time: an event may use only what was known at its
   exchange or receive timestamp. Say which clock a study uses, and model latency explicitly.
 
