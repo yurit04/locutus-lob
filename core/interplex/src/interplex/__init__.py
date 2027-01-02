@@ -5,7 +5,7 @@ This module is the public API; everything in `_private` modules may change.
 
 from ._config import ASSETS, HORIZONS, Settings, load_settings
 from ._history import backfill
-from ._live import CONTRACTS, EXCHANGES, Books, gaps, load_books, load_trades
+from ._live import CONTRACTS, EXCHANGES, PERPETUALS, Books, gaps, load_books, load_trades
 from ._read import load_index, load_kalshi_trades, load_quotes, load_windows, status
 from ._record import record
 
@@ -14,6 +14,7 @@ __all__ = [
     "CONTRACTS",
     "EXCHANGES",
     "HORIZONS",
+    "PERPETUALS",
     "Books",
     "Settings",
     "backfill",

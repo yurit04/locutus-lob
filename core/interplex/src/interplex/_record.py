@@ -70,13 +70,18 @@ def _polymarket_subscribe() -> list[dict]:
     ]  # fmt: skip
 
 
+def _coinbase(name: str, product: str) -> Feed:
+    return Feed(name, "wss://advanced-trade-ws.coinbase.com", lambda: [
+        {"type": "subscribe", "product_ids": [product], "channel": c}
+        for c in ("level2", "market_trades", "heartbeats")
+    ], sequenced=True)  # fmt: skip
+
+
 def feeds() -> list[Feed]:
-    """The four exchanges, and Polymarket US when its key is set."""
+    """The exchanges, the perpetual, and Polymarket US when its key is set."""
     out = [
-        Feed("coinbase", "wss://advanced-trade-ws.coinbase.com", lambda: [
-            {"type": "subscribe", "product_ids": ["BTC-USD"], "channel": c}
-            for c in ("level2", "market_trades", "heartbeats")
-        ], sequenced=True),
+        _coinbase("coinbase", "BTC-USD"),
+        _coinbase("coinbase-perp", "BIP-20DEC30-CDE"),
         Feed("kraken", "wss://ws.kraken.com/v2", lambda: [
             {"method": "subscribe",
              "params": {"channel": "book", "symbol": ["BTC/USD"], "depth": 100}},

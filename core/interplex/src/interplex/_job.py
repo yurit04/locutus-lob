@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 LABEL = "com.locutus-lob.interplex"
@@ -52,6 +53,18 @@ def _launchctl(*args: str, check: bool = True) -> None:
     subprocess.run(["launchctl", *args], check=check, capture_output=not check)
 
 
+def _stop() -> None:
+    """Stop the job and wait until it is gone: bootout returns while the recorder still closes its
+    files, and starting the new job before that fails."""
+    job = f"gui/{os.getuid()}/{LABEL}"
+    _launchctl("bootout", job, check=False)
+    deadline = time.monotonic() + 30
+    while subprocess.run(["launchctl", "print", job], capture_output=True).returncode == 0:
+        if time.monotonic() > deadline:
+            raise RuntimeError(f"{LABEL} did not stop within 30 s")
+        time.sleep(0.2)
+
+
 def install() -> str:
     """macOS hides Documents from background jobs, and a job run from the repo would change with
     every branch, so the package is installed as a uv tool with the versions of uv.lock."""
@@ -70,14 +83,14 @@ def install() -> str:
     program = Path(_uv("tool", "dir").strip()) / "interplex" / "bin" / "interplex"
     for path in (log_path(), plist_path()):
         path.parent.mkdir(parents=True, exist_ok=True)
-    _launchctl("bootout", f"gui/{os.getuid()}/{LABEL}", check=False)  # replace an older one
+    _stop()  # replace an older one
     plist_path().write_bytes(build_plist(program))
     _launchctl("bootstrap", f"gui/{os.getuid()}", str(plist_path()))
     return f"installed {plist_path()}: records now and from every login\nlog: {log_path()}"
 
 
 def uninstall() -> str:
-    _launchctl("bootout", f"gui/{os.getuid()}/{LABEL}", check=False)
+    _stop()
     plist_path().unlink(missing_ok=True)
     if "interplex " in _uv("tool", "list"):
         _uv("tool", "uninstall", "interplex")

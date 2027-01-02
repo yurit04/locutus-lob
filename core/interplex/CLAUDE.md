@@ -1,8 +1,9 @@
 # interplex
 
 Owns the data of crypto up/down contracts and the markets behind them: the settlement index, contract quotes
-(Polymarket US), contract trades (Kalshi), and live order books of four exchanges and of Polymarket US.
-Other packages use only the names below and never open files in the store. It contains no order code.
+(Polymarket US), contract trades (Kalshi), and live order books of four exchanges, a Bitcoin
+perpetual and Polymarket US. Other packages use only the names below and never open files in the store. It contains
+no order code.
 
 ## Store
 
@@ -29,7 +30,8 @@ Reading (local only). `start` and `end` are UTC dates or integer ns, `[start, en
 - `load_books(feed, start, end, every=100 ms, depth=10) -> Books`: arrays `ts, age, price, size`; the book as
   received by each grid time. `age` is -1 without a valid book. Rows before a connection's first message are NaN.
 - `load_trades(feed, start, end)`: `ts_recv, ts, price, size, side`; contract feeds add `window`.
-- `feed` is one of `EXCHANGES`, or of `CONTRACTS` (`polymarket-5m`, `polymarket-15m`): the book of the BTC window
+- `feed` is one of `EXCHANGES` (spot, the sources of the index), of `PERPETUALS` (`coinbase-perp`, Coinbase's US
+  perpetual, recorded since 2 January 2027, sizes in BTC), or of `CONTRACTS` (`polymarket-5m`, `polymarket-15m`): the book of the BTC window
   open at that moment, in prices of Up. Buying Down at p is selling Up at 1 - p, so hit the bid.
 - `gaps(feed, start, end, longest=5)`: stretches without data. `status()`: what is stored.
 
@@ -39,7 +41,7 @@ Writing: `backfill(kind, start, end, asset=, horizon=, settings=)` with `kind` `
 `record(settings, seconds=None)`. Command line: `interplex backfill | record | status | install-job |
 uninstall-job`. Ask before installing the job: it records around the clock.
 
-Constants: `ASSETS`, `HORIZONS`, `EXCHANGES`, `CONTRACTS`. Settings: `Settings`, `load_settings`.
+Constants: `ASSETS`, `HORIZONS`, `EXCHANGES`, `PERPETUALS`, `CONTRACTS`. Settings: `Settings`, `load_settings`.
 
 ## Traps
 
