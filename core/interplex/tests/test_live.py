@@ -28,7 +28,7 @@ def test_every_feed_connects(tmp_path):
     settings = ix.Settings(root=tmp_path)
     ix.record(settings, seconds=10)
     now = int(dt.datetime.now(dt.UTC).timestamp()) * 10**9
-    for feed in ix.EXCHANGES:
+    for feed in ix.EXCHANGES + ix.PERPETUALS:
         books = ix.load_books(feed, now - 4 * 10**9, now - 2 * 10**9, settings=settings)
         assert (books.age >= 0).all(), feed
         assert (books.price[:, 0, 0] < books.price[:, 1, 0]).all(), feed

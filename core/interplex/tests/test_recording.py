@@ -37,7 +37,7 @@ def write(settings, feed, start, rows):
 
 def encode(feed, kind, bids, asks):
     """A book message in the feed's own format."""
-    if feed == "coinbase":
+    if feed.startswith("coinbase"):
         updates = [{"side": s, "price_level": str(p), "new_quantity": str(q)}
                    for s, side in (("bid", bids), ("offer", asks)) for p, q in side]  # fmt: skip
         return {"channel": "l2_data", "events": [{"type": kind, "updates": updates}]}
@@ -100,7 +100,7 @@ def reference(feed, rows, grid, depth):
     return price, size
 
 
-@pytest.mark.parametrize("feed", ix.EXCHANGES)
+@pytest.mark.parametrize("feed", ix.EXCHANGES + ix.PERPETUALS)
 def test_replay_matches_the_reference(tmp_path, feed):
     settings, rng = ix.Settings(root=tmp_path), np.random.default_rng(3)
     rows = random_day(feed, rng, T0 + 3600 * NS)
@@ -151,6 +151,25 @@ def test_trades_are_taker_signed_and_not_repeated(tmp_path):
     write(settings, "coinbase", t + NS, [(t + NS, message)])
     got = ix.load_trades("coinbase", t, t + 5 * NS, settings=settings)
     assert got.rows() == [(t, t - 100_000_000, 100.0, 2.0, -1)]  # a resting buy was hit
+
+
+def test_perpetual_is_its_own_feed_with_sizes_in_btc(tmp_path):
+    settings, t = ix.Settings(root=tmp_path), T0 + 3600 * NS
+    trade = {"trade_id": "7", "price": "100", "size": "9", "side": "SELL",
+             "time": "2026-12-01T01:00:00Z"}  # fmt: skip
+    write(settings, "coinbase", t, [
+        (t, encode("coinbase", "snapshot", [(90.0, 1)], [(91.0, 1)])),
+    ])  # fmt: skip
+    write(settings, "coinbase-perp", t, [
+        (t, encode("coinbase", "snapshot", [(100.0, 250)], [(105.0, 30)])),
+        (t, {"channel": "market_trades", "events": [{"type": "update", "trades": [trade]}]}),
+    ])  # fmt: skip
+    book = ix.load_books("coinbase-perp", t, t + NS, depth=1, settings=settings)
+    assert book.price[0, :, 0].tolist() == [100, 105] and book.size[0, :, 0].tolist() == [2.5, 0.3]
+    spot = ix.load_books("coinbase", t, t + NS, depth=1, settings=settings)
+    assert spot.price[0, :, 0].tolist() == [90, 91]
+    got = ix.load_trades("coinbase-perp", t, t + NS, settings=settings)
+    assert got.rows() == [(t, t, 100.0, 0.09, 1)]  # a resting sale was lifted
 
 
 def contract(slug, bids, offers):

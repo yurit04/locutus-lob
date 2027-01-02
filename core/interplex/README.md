@@ -9,6 +9,7 @@ Kalshi, together with what drives them.
 | Contract bid and ask, every minute since 27 October 2026 | Polymarket US | no |
 | Trades of the matching 15-minute contract | Kalshi | no |
 | Live BTC-USD books and trades | Coinbase, Kraken, Bitstamp, Gemini | no |
+| Live book and trades of the US Bitcoin perpetual | Coinbase | no |
 | Live contract books and trades | Polymarket US | yes |
 
 ```bash

@@ -23,3 +23,9 @@ Date: 2027-01-01. Status: accepted.
 - **A contract feed is "the window open now"**, one book that moves to the next window by itself, because every live
   question is about the open window. Each message carries the whole book (up to 99 price levels), so there is nothing to
   rebuild. A book with one empty side is valid: near the close that is normal, and it is where strategy 4 would trade.
+- **One perpetual, Coinbase's US one.** In a five-minute sample of nine free futures feeds it said most about spot's next
+  move beyond the four spot books (partial correlation 0.24 +/- 0.07 over 5 s, 0.03 GB a day). The sample is small. Bybit
+  and Binance exclude US users; Kraken Futures is next if its terms allow it. It is not part of the index, so it is kept
+  apart from `EXCHANGES`.
+- **No order-by-order (L3) books yet.** Coinbase and Kraken, nearly 90% of the traded volume, give them only with a key, and the
+  signals under study need totals per price.

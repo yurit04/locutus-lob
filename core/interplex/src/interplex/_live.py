@@ -21,6 +21,8 @@ from ._history import _iso_ns
 from ._store import days, to_ns
 
 EXCHANGES = ("coinbase", "kraken", "bitstamp", "gemini")
+PERPETUALS = ("coinbase-perp",)  # Coinbase's US-regulated Bitcoin perpetual
+CONTRACT_SIZE = {"coinbase-perp": 0.01}  # BTC; sizes are returned in BTC
 # Polymarket US: always the window that is open at that moment; prices are those of Up.
 CONTRACTS = {"polymarket-5m": "5m", "polymarket-15m": "15m"}
 CENT = 100  # book prices are kept as integer cents
@@ -42,9 +44,11 @@ class Books(NamedTuple):
 
 def _files(settings: Settings | None, feed: str, start: int, end: int) -> list[tuple[int, Path]]:
     """(opening time, path) of the connections that can hold data of [start, end)."""
-    if feed not in EXCHANGES and feed not in CONTRACTS:
-        raise ValueError(f"unknown feed {feed!r}: {', '.join((*EXCHANGES, *CONTRACTS))}")
-    root = (settings or load_settings()).root / "live" / feed.partition("-")[0]
+    known = (*EXCHANGES, *PERPETUALS, *CONTRACTS)
+    if feed not in known:
+        raise ValueError(f"unknown feed {feed!r}: {', '.join(known)}")
+    folder = "polymarket" if feed in CONTRACTS else feed
+    root = (settings or load_settings()).root / "live" / folder
     found = []
     for day in days(start - 86_400 * NS, end):
         for path in (root / f"{day}").glob("*.zst"):
@@ -99,14 +103,16 @@ def _contract_updates(
 
 def _book_updates(feed: str, message: bytes) -> Iterator[tuple[int, float, float]]:
     """(side, price, new size) of one message. Nothing when it is not about the book."""
-    if feed == "coinbase":
+    if feed in ("coinbase", "coinbase-perp"):
+        unit = CONTRACT_SIZE.get(feed, 1.0)
         if b'"l2_data"' not in message[:40]:
             return
         for event in orjson.loads(message)["events"]:
             if event["type"] == "snapshot":
                 yield RESET, 0.0, 0.0
             for u in event["updates"]:
-                yield int(u["side"] != "bid"), float(u["price_level"]), float(u["new_quantity"])
+                size = float(u["new_quantity"]) * unit
+                yield int(u["side"] != "bid"), float(u["price_level"]), size
     elif feed == "kraken":
         if not message.startswith(b'{"channel":"book"'):
             return
@@ -227,7 +233,7 @@ def load_books(
     depth: int = 10,
     settings: Settings | None = None,
 ) -> Books:
-    """A BTC book every `every` ns over [start, end): an exchange's, or a `CONTRACTS` feed's."""
+    """The book of one feed every `every` ns over [start, end)."""
     a, b = to_ns(start), to_ns(end)
     grid = np.arange(a, b, every, dtype=np.int64)
     n = len(grid)
@@ -245,7 +251,7 @@ def load_books(
 
 
 def _trades(feed: str, stamp: int, message: bytes) -> Iterator[tuple]:
-    if feed == "coinbase" and b'"market_trades"' in message[:40]:
+    if feed in ("coinbase", "coinbase-perp") and b'"market_trades"' in message[:40]:
         for event in orjson.loads(message)["events"]:
             for t in event["trades"]:
                 side = -1 if t["side"] == "BUY" else 1  # Coinbase names the resting side
@@ -254,7 +260,7 @@ def _trades(feed: str, stamp: int, message: bytes) -> Iterator[tuple]:
                     stamp,
                     _iso_ns(t["time"]),
                     float(t["price"]),
-                    float(t["size"]),
+                    float(t["size"]) * CONTRACT_SIZE.get(feed, 1.0),
                     side,
                 )
     elif feed == "kraken" and message.startswith(b'{"channel":"trade"'):
