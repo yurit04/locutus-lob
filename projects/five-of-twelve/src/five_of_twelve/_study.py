@@ -5,6 +5,10 @@
 - a strategy passes if the 95% interval of profit per contract is above zero at the API fee, and the
   profit is still positive at the app fee.
 
+Changed after the first run: quotes without both a buyer and a seller, and quotes at the close, are
+left out. The first run took them for real offers, and one variant passed only by "buying" winners at
+99 cents after the outcome was known.
+
 A taker buys at a quote seen seconds earlier, which flatters it. Failing here is therefore strong
 evidence; passing is only a reason to test on live books.
 """
@@ -61,7 +65,7 @@ def run(asset: str = "btc", *, delay: int = 5, settings=None) -> dict[str, pl.Da
     lead = probs["fair value, forecast volatility"]
 
     blended, weights = np.full(len(table), np.nan), []
-    for m in range(1, 6):
+    for m in range(1, 5):
         here = minute == m
         blend = Blend().fit([mid[here & fit], lead[here & fit]], up[here & fit])
         blended[here] = blend.predict([mid[here], lead[here]])
@@ -71,7 +75,7 @@ def run(asset: str = "btc", *, delay: int = 5, settings=None) -> dict[str, pl.Da
 
     test = ~fit
     information = []
-    for m in range(1, 6):
+    for m in range(1, 5):
         here = test & (minute == m)
         information.append({
             "minute": m, "windows": int(here.sum()),

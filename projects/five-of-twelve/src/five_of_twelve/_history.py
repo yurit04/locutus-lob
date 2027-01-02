@@ -30,16 +30,26 @@ def _trailing_mean(x: np.ndarray, span: int) -> np.ndarray:
     return out
 
 
+def tradable(quotes: pl.DataFrame) -> pl.DataFrame:
+    """Quotes a taker could have hit: both sides present, before the close.
+
+    When one side of the book is empty the exchange's history repeats the other side's price (0.99 and
+    0.99), and it has 0 and 0 when there was no book. Neither is an offer.
+    """
+    both = (pl.col("bid") > 0) & (pl.col("ask") - pl.col("bid") > 0.005)  # the tick is a cent
+    return quotes.filter(both & (pl.col("ts_known") < pl.col("close")))
+
+
 def build(
     asset: str, horizon: str, start: dt.date, end: dt.date, *, delay: int = 5, settings=None
 ) -> tuple[pl.DataFrame, np.ndarray]:
-    """(table, paths): one row per quote of the windows in [start, end).
+    """(table, paths): one row per `tradable` quote of the windows in [start, end).
 
     The index is read `delay` seconds before the quote's `ts_known`. That covers the 1 to 2 s the feed
     needs and the unknown seconds between the quote and the end of its minute, which would otherwise
     let the model see a little further than the quote.
 
-    Columns: window, close, strike, settle, up, minute (1 is the end of the first minute), left
+    Columns: window, close, strike, settle, up, minute (1 to 4 in a 5-minute window), left
     (seconds from the index reading to the close stamp), bid, ask, v5m to v1d (variance per second,
     trailing), v_slot (same time of day, mean of the seven days before), v_next (realised variance over
     the rest of the window: a target, never an input). `paths` has the last 60 index values.
@@ -58,6 +68,7 @@ def build(
     table = (
         ix.load_quotes(asset, horizon, start, end, settings=settings)
         .join(ix.load_windows(asset, horizon, start, end, settings=settings), on="window")
+        .pipe(tradable)
         .with_columns(row=(pl.col("ts_known") - t0) // NS - delay)
         .with_columns(
             minute=(pl.col("ts_known") - pl.col("window")) // (60 * NS),

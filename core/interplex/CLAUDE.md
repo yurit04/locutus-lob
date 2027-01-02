@@ -45,6 +45,8 @@ Constants: `ASSETS`, `HORIZONS`, `EXCHANGES`, `CONTRACTS`. Settings: `Settings`,
 
 - **Quote labels are a minute early.** A point labelled 12:00 is the last one before 12:01. Use `ts_known`.
 - Quotes start at the end of a window's first minute. There is none at or before the open.
+- **Equal bid and ask in `load_quotes` is not a price on both sides.** With one side of the book empty the history
+  repeats the other (0.99 and 0.99: nobody sells), and it has 0 and 0 when there was no book. Drop both to trade.
 - Strike and settlement are the average stamped one second **before** the window's start and end. A tie is Up.
 - Act on `ts_recv`, never on a venue's own time. The public index shows a value 1 to 2 s after its stamp.
 - Coinbase reports the resting side of a trade; the readers turn it into the taker's.
