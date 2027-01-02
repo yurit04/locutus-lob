@@ -13,8 +13,8 @@ it would actually be filled at.
 
 ## What it covers
 
-The plan, from the data up (so far: market data for CME futures in `assimilator`, book replay in
-`regenerator`):
+The plan, from the data up (so far: market data for CME futures in `assimilator`, for crypto and
+prediction markets in `interplex`, and book replay in `regenerator`):
 
 1. **Market data.** Order book messages, trades and quotes from tick-level data sources, stored
    locally in a compact columnar format and read through one API.
@@ -58,8 +58,10 @@ docs/decisions/    short design records
 |---|---|
 | [`core/assimilator`](core/assimilator/README.md) | Databento CME futures data: download, local store, readers, daily update job |
 | [`core/regenerator`](core/regenerator/README.md) | Order book replay from those messages: the touch, or any number of price levels |
+| [`core/interplex`](core/interplex/README.md) | Crypto up/down contracts (Polymarket US, Kalshi) and the exchange books behind them: history, recorder, readers |
 | [`projects/astrometrics`](projects/astrometrics/README.md) | Exploratory analysis and the demo notebooks |
 | [`projects/deep-lob`](projects/deep-lob/README.md) | Replication of DeepLOB, a neural network on the order book |
+| [`projects/five-of-twelve`](projects/five-of-twelve/README.md) | Can free crypto data beat the 5-minute up/down contracts after fees? |
 
 Start with the notebook
 [`00_data_access_and_eda.ipynb`](projects/astrometrics/notebooks/assimilator/00_data_access_and_eda.ipynb).
